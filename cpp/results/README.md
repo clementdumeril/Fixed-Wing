@@ -12,6 +12,8 @@ with its table. The actors and recorded flights are not committed.
   rates, velocity, sideslip, air-relative point), Savio job 41761071.
 - [`smooth2_px4plane/`](smooth2_px4plane/README.md): the body-rate and sideslip terms together on the air-relative
   point, sideslip weights up to 20, Savio job 41775052.
+- [`smooth3_px4plane/`](smooth3_px4plane/README.md): sideslip 20 with body rates or the stall margin, and sideslip
+  40, Savio job 41790228.
 - `compare_with_python.txt`: the C++ simulator against the Python one (below).
 
 ## Archive

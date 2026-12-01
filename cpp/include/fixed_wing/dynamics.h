@@ -1034,7 +1034,9 @@ namespace fixed_wing{
         if(c.simple_velocity_weight != 0) cost += c.simple_velocity_weight * velocity_error;
         if(c.simple_sideslip_weight != 0) cost += c.simple_sideslip_weight * std::abs(sideslip);
         if(c.alpha_margin_weight != 0) cost += c.alpha_margin_weight * std::fmin(alpha_excess(alpha, c) / c.alpha_margin_scale, T(1));
-        return c.simple_constant - cost;
+        T bonus = 0;
+        if(c.position_bonus_weight != 0) bonus = c.position_bonus_weight * std::exp(-(distance / c.position_bonus_scale) * (distance / c.position_bonus_scale));
+        return c.simple_constant - cost + bonus;
     }
 
     template <typename T>

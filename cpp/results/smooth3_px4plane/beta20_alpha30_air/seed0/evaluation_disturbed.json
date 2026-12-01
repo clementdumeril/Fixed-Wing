@@ -1,0 +1,6 @@
+{
+  "duration_s": 120,
+  "all": {"flights": 100, "success_rate": 0.8, "position_rmse": 8.381860423, "energy_kj": 1.06768636, "mean_power_w": 9.50767612, "mean_action_change": 0.07300357303, "failures": {"airspeed": 4, "alpha": 16}},
+  "with_thermals": {"flights": 42, "success_rate": 0.7142857143, "position_rmse": 8.044213311, "energy_kj": 1.037555946, "mean_power_w": 9.128291136, "mean_action_change": 0.07232448445, "failures": {"airspeed": 3, "alpha": 9}},
+  "without_thermals": {"flights": 58, "success_rate": 0.8620689655, "position_rmse": 8.58444869, "energy_kj": 1.085764609, "mean_power_w": 9.782403178, "mean_action_change": 0.07341102618, "failures": {"airspeed": 1, "alpha": 7}}
+}

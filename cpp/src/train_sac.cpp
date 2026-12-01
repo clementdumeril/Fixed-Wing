@@ -36,8 +36,8 @@
 //   (survival 2 minus weighted norms, clipped at -2, a termination penalty of 2 / (1 - gamma), weights grown every
 //   --curriculum-period; RewardConfig::l2f_form); simple: the reward of RLtools' L2F environment in meters (tracking
 //   task, RewardConfig::simple_form)
-//   --position-bonus W: with l2f-norm, a bonus W exp(-(d / s)^2) for being close to the point; its scale s starts at
-//   20 m and follows half the mean training distance to the point, never growing and never below 1 m
+//   --position-bonus W: with l2f-norm or simple, a bonus W exp(-(d / s)^2) for being close to the point; its scale s
+//   starts at 20 m and follows half the mean training distance to the point, never growing and never below 1 m
 //   --near-start F D: tracking task, a share F of the training starts puts the point within D m (horizontally and
 //   vertically) instead of 50 m; the airplane state is drawn as usual. Validation and test flights are unchanged
 //   --energy-weight W, --energy-ramp START END, --simple-constant C: --reward simple, the weight of the energy term
@@ -190,7 +190,11 @@ struct Curriculum{
     T_ENV bonus_scale_min = 1, bonus_adaptive = 0.5, bonus_scale = 20;
     bool simple = false;
     fixed_wing::RewardConfig<T_ENV> at_stage(int stage) const {
-        if(simple) return initial;
+        if(simple){
+            fixed_wing::RewardConfig<T_ENV> c = initial;
+            c.position_bonus_scale = bonus_scale;
+            return c;
+        }
         if(l2f){
             fixed_wing::RewardConfig<T_ENV> c = initial;
             c.position_weight = std::fmin(L2F_POSITION[0] * std::pow(T_ENV(1.2), stage), L2F_POSITION[1]);
@@ -691,7 +695,7 @@ int run(int argc, char** argv){
     TI precise_after = 0;
     TI curriculum_period = Curriculum{}.period;
     TI checkpoint_interval = 0;  // 0: no validation flights, only the final actor
-    T_ENV position_bonus = 0;  // --position-bonus W: weight of the closeness bonus (l2f-norm only)
+    T_ENV position_bonus = 0;  // --position-bonus W: weight of the closeness bonus (l2f-norm or simple)
     std::string reward_form = "tanh";  // tanh (ours), l2f-norm (L2F form with norms), simple (L2F environment, meters)
     T_ENV energy_weight = 0;
     T_ENV energy_ramp_start = 1000000, energy_ramp_end = 3000000;
@@ -770,7 +774,7 @@ int run(int argc, char** argv){
     if(precise_min_success < 0 || precise_min_success > 1) throw std::runtime_error("--checkpoint-precise needs 0 <= P <= 1");
     if(precise_min_success > 0 && checkpoint_interval == 0) throw std::runtime_error("--checkpoint-precise needs --checkpoint-interval");
     if(near_fraction < 0 || near_fraction > 1 || near_offset <= 0) throw std::runtime_error("--near-start needs 0 <= F <= 1 and D > 0");
-    if(position_bonus != 0 && reward_form != "l2f-norm") throw std::runtime_error("--position-bonus needs --reward l2f-norm");
+    if(position_bonus != 0 && reward_form != "l2f-norm" && reward_form != "simple") throw std::runtime_error("--position-bonus needs --reward l2f-norm or simple");
     std::ofstream(out_dir / "config.json") << "{\n  \"seed\": " << seed << ",\n  \"algorithm\": \"sac\",\n  \"steps\": " << steps
         << ",\n  \"critic_hidden\": " << FW_CRITIC_HIDDEN << ",\n  \"batch\": " << FW_BATCH << ",\n  \"gamma\": " << FW_GAMMA
         << ",\n  \"alpha_margin_weight\": " << alpha_weight << ",\n  \"start\": \"" << start_name
@@ -839,6 +843,7 @@ int run(int argc, char** argv){
         curriculum.simple = true;
         curriculum.n_stages = 0;
         curriculum.initial.simple_form = true;
+        curriculum.initial.position_bonus_weight = position_bonus;
         curriculum.initial.simple_constant = simple_constant;
         curriculum.initial.energy_weight = energy_weight_at(0);
         set_smooth_weights(0, curriculum.initial);
@@ -938,7 +943,7 @@ int run(int argc, char** argv){
                 stage++;
                 changed = true;
             }
-            if(curriculum.l2f && position_bonus > 0){
+            if((curriculum.l2f || curriculum.simple) && position_bonus > 0){
                 T_ENV scale = std::fmax(std::fmin(curriculum.bonus_scale,
                                                   curriculum.bonus_adaptive * T_ENV(window(runner, curriculum.period).task_error)),
                                         curriculum.bonus_scale_min);
